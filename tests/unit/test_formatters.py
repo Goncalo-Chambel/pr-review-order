@@ -112,10 +112,9 @@ class TestConsoleFormatter:
 
         output = ConsoleFormatter.format(review_order)
 
-        # Should mention multiple groups
-        assert "2 independent groups" in output
-        assert "GROUP 2" in output
-        assert "Independent changes" in output
+        # Should show group headers
+        assert "Group 1" in output
+        assert "Group 2" in output
 
 
 class TestMarkdownFormatter:
@@ -156,8 +155,8 @@ class TestMarkdownFormatter:
 
         output = MarkdownFormatter.format(review_order)
 
-        # Should mention multiple groups
-        assert "2 independent groups" in output
+        # Should show group headers
+        assert "## Group 1" in output
         assert "## Group 2" in output
 
     def test_format_empty(self):

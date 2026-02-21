@@ -24,43 +24,48 @@ class ConsoleFormatter:
         lines.append("=" * 80)
         lines.append("PR REVIEW ORDER")
         lines.append("=" * 80)
-        lines.append("")
 
-        if len(review_order.dependency_groups) > 1:
-            lines.append(f"Found {len(review_order.dependency_groups)} independent groups of changes:")
+        multiple_groups = len(review_order.dependency_groups) > 1
+
+        # Build groups: map each file to its group index
+        file_to_group = {}
+        for group_idx, group_files in enumerate(review_order.dependency_groups):
+            for file_path in group_files:
+                file_to_group[file_path] = group_idx
+
+        # Organize ordered files into groups
+        groups: list[list] = [[] for _ in review_order.dependency_groups]
+        for node in review_order.ordered_files:
+            group_idx = file_to_group.get(node.path, 0)
+            groups[group_idx].append(node)
+
+        file_number = 1
+        for group_idx, group_nodes in enumerate(groups):
+            if not group_nodes:
+                continue
+
             lines.append("")
-
-        current_group = 0
-        files_in_current_group = review_order.dependency_groups[current_group] if review_order.dependency_groups else set()
-
-        for i, node in enumerate(review_order.ordered_files, 1):
-            # Check if we've moved to a new group
-            if review_order.dependency_groups and node.path not in files_in_current_group:
-                current_group += 1
-                if current_group < len(review_order.dependency_groups):
-                    files_in_current_group = review_order.dependency_groups[current_group]
-                    lines.append("")
-                    lines.append("-" * 80)
-                    lines.append(f"GROUP {current_group + 1} (Independent changes)")
-                    lines.append("-" * 80)
-                    lines.append("")
-
-            # File header
-            lines.append(f"{i}. {node.path}")
-
-            if show_details:
-                # File type badge
-                symbol = ConsoleFormatter.FILE_TYPE_SYMBOLS.get(node.file_type, "📄")
-                lines.append(f"   {symbol} {node.file_type.value.title()}")
-
-                # Reasoning
-                if node.reasoning:
-                    lines.append("   Why review at this position:")
-                    for reason in node.reasoning:
-                        lines.append(f"   • {reason}")
-
+            if multiple_groups:
+                lines.append(f"Group {group_idx + 1}")
                 lines.append("")
 
+            for node in group_nodes:
+                lines.append(f"{file_number}. {node.path}")
+
+                if show_details:
+                    symbol = ConsoleFormatter.FILE_TYPE_SYMBOLS.get(node.file_type, "📄")
+                    lines.append(f"   {symbol} {node.file_type.value.title()}")
+
+                    if node.reasoning:
+                        lines.append("   Why review at this position:")
+                        for reason in node.reasoning:
+                            lines.append(f"   • {reason}")
+
+                    lines.append("")
+
+                file_number += 1
+
+        lines.append("")
         lines.append("=" * 80)
         lines.append(f"Total files to review: {len(review_order.ordered_files)}")
         lines.append("=" * 80)

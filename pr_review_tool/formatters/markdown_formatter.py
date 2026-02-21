@@ -15,32 +15,41 @@ class MarkdownFormatter:
         lines.append("This order ensures that dependencies are reviewed before the code that uses them.")
         lines.append("")
 
-        if len(review_order.dependency_groups) > 1:
-            lines.append(f"**{len(review_order.dependency_groups)} independent groups of changes detected.**")
-            lines.append("")
+        multiple_groups = len(review_order.dependency_groups) > 1
 
-        current_group = 0
-        files_in_current_group = review_order.dependency_groups[current_group] if review_order.dependency_groups else set()
+        # Build groups: map each file to its group index
+        file_to_group = {}
+        for group_idx, group_files in enumerate(review_order.dependency_groups):
+            for file_path in group_files:
+                file_to_group[file_path] = group_idx
 
-        for i, node in enumerate(review_order.ordered_files, 1):
-            # Check if we've moved to a new group
-            if review_order.dependency_groups and node.path not in files_in_current_group:
-                current_group += 1
-                if current_group < len(review_order.dependency_groups):
-                    files_in_current_group = review_order.dependency_groups[current_group]
-                    lines.append("")
-                    lines.append(f"## Group {current_group + 1} (Independent changes)")
-                    lines.append("")
+        # Organize ordered files into groups
+        groups: list[list] = [[] for _ in review_order.dependency_groups]
+        for node in review_order.ordered_files:
+            group_idx = file_to_group.get(node.path, 0)
+            groups[group_idx].append(node)
 
-            lines.append(f"### {i}. `{node.path}`")
-            lines.append("")
-            lines.append(f"**Type:** {node.file_type.value}")
-            lines.append("")
+        file_number = 1
+        for group_idx, group_nodes in enumerate(groups):
+            if not group_nodes:
+                continue
 
-            if node.reasoning:
-                lines.append("**Review reasoning:**")
-                for reason in node.reasoning:
-                    lines.append(f"- {reason}")
+            if multiple_groups:
+                lines.append(f"## Group {group_idx + 1}")
                 lines.append("")
+
+            for node in group_nodes:
+                lines.append(f"### {file_number}. `{node.path}`")
+                lines.append("")
+                lines.append(f"**Type:** {node.file_type.value}")
+                lines.append("")
+
+                if node.reasoning:
+                    lines.append("**Review reasoning:**")
+                    for reason in node.reasoning:
+                        lines.append(f"- {reason}")
+                    lines.append("")
+
+                file_number += 1
 
         return "\n".join(lines)

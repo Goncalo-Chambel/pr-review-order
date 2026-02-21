@@ -75,6 +75,24 @@ pr-review-order 501 --format markdown
 
 ## Example Output
 
+### Default (compact)
+
+```
+================================================================================
+PR REVIEW ORDER
+================================================================================
+
+1. src/models/user.py
+2. src/services/auth.py
+3. tests/test_auth.py
+
+================================================================================
+Total files to review: 3
+================================================================================
+```
+
+### With `--details`
+
 ```
 ================================================================================
 PR REVIEW ORDER
@@ -100,6 +118,35 @@ PR REVIEW ORDER
    • File type: test
    • Tests: auth.py
    • Review after understanding the code it tests
+
+================================================================================
+Total files to review: 3
+================================================================================
+```
+
+### Multiple dependency groups
+
+When a PR has independent groups of files with no cross-dependencies, they are shown separately:
+
+```
+================================================================================
+PR REVIEW ORDER
+================================================================================
+
+Group 1
+
+1. src/models/user.py
+2. src/services/auth.py
+3. tests/test_auth.py
+
+Group 2
+
+4. src/utils/cache.py
+5. src/services/session.py
+
+================================================================================
+Total files to review: 5
+================================================================================
 ```
 
 ## Monorepo Support
